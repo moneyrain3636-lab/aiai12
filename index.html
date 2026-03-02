@@ -1,0 +1,910 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>부정문 · 의문문 드래그 퀴즈</title>
+<script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@700;800;900&family=Noto+Sans+KR:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+:root {
+  --primary: #4361ee;
+  --primary-light: #7b9eff;
+  --bg: #eef2ff;
+  --card: #ffffff;
+  --be: #3b82f6;
+  --be-bg: #eff6ff;
+  --gen: #10b981;
+  --gen-bg: #ecfdf5;
+  --mod: #8b5cf6;
+  --mod-bg: #f5f3ff;
+  --slot-border: #a5b4fc;
+  --slot-bg: #f0f3ff;
+  --chip-border: #818cf8;
+  --correct: #22c55e;
+  --wrong: #ef4444;
+  --text: #1e293b;
+  --muted: #94a3b8;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body {
+  font-family: 'Noto Sans KR', sans-serif;
+  background: var(--bg);
+  min-height: 100vh;
+  user-select: none;
+  -webkit-user-select: none;
+}
+body::before {
+  content: '';
+  position: fixed; inset: 0;
+  background-image:
+    radial-gradient(circle at 20% 20%, rgba(99,102,241,0.08) 0%, transparent 50%),
+    radial-gradient(circle at 80% 80%, rgba(99,102,241,0.06) 0%, transparent 50%);
+  pointer-events: none;
+}
+.screen {
+  display: flex; justify-content: center; align-items: flex-start;
+  min-height: 100vh; padding: 20px 16px 80px;
+}
+.card {
+  background: var(--card);
+  border-radius: 24px;
+  width: 100%; max-width: 580px;
+  box-shadow: 0 20px 60px rgba(67,97,238,0.12), 0 4px 16px rgba(0,0,0,0.06);
+  overflow: hidden;
+  position: relative;
+  margin-top: 10px;
+}
+.card-inner { padding: 28px 26px 26px; }
+
+/* START */
+.start-header {
+  background: linear-gradient(135deg, #4361ee 0%, #7b9eff 100%);
+  padding: 36px 26px 30px;
+  text-align: center;
+  position: relative;
+  overflow: hidden;
+}
+.start-header::before {
+  content: '';
+  position: absolute; inset: 0;
+  background: radial-gradient(circle at 70% 30%, rgba(255,255,255,0.15) 0%, transparent 60%);
+}
+.start-header h1 {
+  font-family: 'Nunito', sans-serif;
+  font-size: 1.65rem; font-weight: 900;
+  color: #fff; position: relative;
+  letter-spacing: -0.02em; line-height: 1.3;
+}
+.start-header .emoji { font-size: 2.8rem; margin-bottom: 10px; display: block; }
+.start-header p { color: rgba(255,255,255,0.85); font-size: 0.87rem; margin-top: 6px; position: relative; }
+.info-grid { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 10px; margin: 20px 0; }
+.info-box { padding: 14px 10px; border-radius: 14px; text-align: center; border: 1.5px solid #e5e7eb; }
+.info-box .icon { font-size: 1.4rem; margin-bottom: 4px; }
+.info-box .label { font-size: 0.72rem; font-weight: 700; color: var(--muted); }
+.info-box .val { font-size: 0.85rem; font-weight: 700; color: var(--text); margin-top: 2px; }
+.rule-box { background: #f8fafc; border-radius: 14px; padding: 14px 16px; margin: 16px 0; border-left: 4px solid var(--primary); }
+.rule-box .rule-title { font-size: 0.78rem; font-weight: 700; color: var(--primary); margin-bottom: 8px; }
+.rule-item { font-size: 0.8rem; color: #475569; line-height: 2; }
+.rule-item b { color: var(--text); }
+
+/* BUTTONS */
+.btn {
+  display: block; width: 100%; padding: 15px;
+  border: none; border-radius: 14px; cursor: pointer;
+  font-family: 'Nunito', sans-serif; font-weight: 800;
+  font-size: 1.05rem; transition: all 0.2s; text-align: center;
+}
+.btn-primary { background: linear-gradient(135deg, #4361ee, #6b7fff); color: #fff; box-shadow: 0 4px 16px rgba(67,97,238,0.35); }
+.btn-primary:hover { transform: translateY(-2px); box-shadow: 0 8px 24px rgba(67,97,238,0.4); }
+.btn-primary:active { transform: translateY(0); }
+.btn-secondary { background: #f1f5f9; color: #64748b; font-size: 0.88rem; padding: 10px; margin-top: 8px; font-family: 'Noto Sans KR', sans-serif; font-weight: 700; }
+.btn-secondary:hover { background: #e2e8f0; }
+.btn-danger { background: #fef2f2; color: #dc2626; border: 1.5px solid #fecaca; font-size: 0.85rem; padding: 10px; margin-top: 8px; font-family: 'Noto Sans KR', sans-serif; font-weight: 700; }
+.btn-danger:hover { background: #fee2e2; }
+.btn-note { background: #f5f3ff; color: #7c3aed; border: 1.5px solid #ddd6fe; font-size: 0.9rem; padding: 11px; margin-top: 8px; font-family: 'Noto Sans KR', sans-serif; font-weight: 700; display: flex; align-items: center; justify-content: center; gap: 6px; }
+.btn-note:hover { background: #ede9fe; }
+
+/* QUIZ HEADER */
+.quiz-header { padding: 18px 26px 0; }
+.top-row { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
+.q-num { font-family: 'Nunito', sans-serif; font-weight: 900; font-size: 0.85rem; color: var(--muted); }
+.score-badge { background: #f0f3ff; border-radius: 20px; padding: 4px 12px; font-family: 'Nunito', sans-serif; font-weight: 900; font-size: 0.85rem; color: var(--primary); }
+.progress-wrap { height: 7px; background: #e5e7eb; border-radius: 10px; overflow: hidden; }
+.progress-bar { height: 100%; background: linear-gradient(90deg, #4361ee, #7b9eff); border-radius: 10px; transition: width 0.5s cubic-bezier(0.34,1.56,0.64,1); }
+
+/* BADGE */
+.badge { display: inline-flex; align-items: center; gap: 4px; padding: 4px 12px; border-radius: 20px; font-size: 0.72rem; font-weight: 700; letter-spacing: 0.02em; }
+.badge-be { background: var(--be-bg); color: var(--be); }
+.badge-gen { background: var(--gen-bg); color: var(--gen); }
+.badge-mod { background: var(--mod-bg); color: var(--mod); }
+
+/* TASK */
+.task-row { text-align: center; margin: 14px 0 6px; }
+.task-type { font-family: 'Nunito', sans-serif; font-weight: 900; font-size: 1.15rem; color: var(--text); }
+.task-type .highlight { color: var(--primary); }
+
+/* ORIGINAL */
+.original-wrap { text-align: center; margin-bottom: 16px; }
+.original-label { font-size: 0.72rem; color: var(--muted); font-weight: 700; margin-bottom: 4px; }
+.original-sentence { display: inline-block; background: #f8fafc; border: 1.5px solid #e5e7eb; border-radius: 12px; padding: 8px 18px; font-size: 1rem; font-weight: 700; color: #475569; font-style: italic; }
+
+/* SENTENCE */
+.sentence-area { background: #f8fafc; border-radius: 16px; border: 1.5px solid #e5e7eb; padding: 18px 16px; text-align: center; line-height: 1; margin-bottom: 18px; }
+.word { display: inline; font-size: 1.1rem; font-weight: 700; color: var(--text); }
+.drop-slot {
+  display: inline-flex; align-items: center; justify-content: center;
+  min-width: 68px; height: 42px; padding: 0 10px;
+  border: 2.5px dashed var(--slot-border); border-radius: 10px;
+  background: var(--slot-bg); vertical-align: middle; cursor: default;
+  transition: border-color 0.2s, background 0.2s, box-shadow 0.2s, transform 0.15s;
+  position: relative; margin: 4px 3px;
+}
+.drop-slot .ph { font-size: 0.7rem; color: #c4c9f4; font-weight: 700; letter-spacing: 0.05em; }
+.drop-slot .filled-text { font-size: 1rem; font-weight: 800; color: var(--primary); }
+.drop-slot.drag-over { border-color: var(--primary); background: #e8ecff; box-shadow: 0 0 0 4px rgba(67,97,238,0.15); transform: scale(1.04); }
+.drop-slot.correct { border: 2.5px solid var(--correct); background: #f0fdf4; animation: slotPop 0.35s cubic-bezier(0.34,1.56,0.64,1); }
+.drop-slot.correct .filled-text { color: #16a34a; }
+.drop-slot.wrong { border-color: var(--wrong); background: #fef2f2; animation: slotShake 0.4s ease; }
+@keyframes slotPop { 0%{transform:scale(0.8);} 60%{transform:scale(1.12);} 100%{transform:scale(1);} }
+@keyframes slotShake { 0%,100%{transform:translateX(0);} 20%{transform:translateX(-10px);} 50%{transform:translateX(8px);} 75%{transform:translateX(-5px);} }
+
+/* CHIPS */
+.chips-label { font-size: 0.72rem; font-weight: 700; color: var(--muted); text-align: center; margin-bottom: 10px; }
+.chip-area { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; min-height: 52px; padding: 4px 0 8px; }
+.chip {
+  display: inline-flex; align-items: center;
+  padding: 10px 20px; background: #fff;
+  border: 2px solid var(--chip-border); border-radius: 30px;
+  font-family: 'Nunito', sans-serif; font-size: 1rem; font-weight: 800; color: #3730a3;
+  cursor: grab; transition: transform 0.15s, box-shadow 0.15s, opacity 0.2s, border-color 0.15s;
+  box-shadow: 0 3px 10px rgba(99,102,241,0.12); touch-action: none;
+}
+.chip:hover { transform: translateY(-3px); box-shadow: 0 6px 18px rgba(99,102,241,0.22); border-color: var(--primary); }
+.chip.dragging { opacity: 0.25; cursor: grabbing; transform: scale(0.95); }
+.chip.used { opacity: 0; pointer-events: none; transform: scale(0.9); }
+
+/* QUIZ BOTTOM */
+.quiz-bottom { display: flex; align-items: center; justify-content: space-between; margin-top: 16px; gap: 8px; }
+.quiz-bottom-right { display: flex; align-items: center; gap: 8px; }
+.skip-btn { background: none; border: 1.5px solid #e5e7eb; border-radius: 10px; padding: 7px 14px; font-size: 0.78rem; font-weight: 700; color: var(--muted); cursor: pointer; transition: all 0.15s; }
+.skip-btn:hover { border-color: #cbd5e1; color: #64748b; background: #f8fafc; }
+.save-wrong-btn { background: #f5f3ff; border: 1.5px solid #ddd6fe; border-radius: 10px; padding: 7px 12px; font-size: 0.78rem; font-weight: 700; color: #7c3aed; cursor: pointer; transition: all 0.15s; }
+.save-wrong-btn:hover { background: #ede9fe; border-color: #c4b5fd; }
+.hearts { font-size: 0.9rem; letter-spacing: 2px; }
+
+/* GHOST */
+#touch-ghost {
+  position: fixed; pointer-events: none; z-index: 9999;
+  padding: 10px 20px; background: #eef2ff; border: 2px solid var(--primary);
+  border-radius: 30px; font-family: 'Nunito', sans-serif; font-size: 1rem; font-weight: 800; color: #3730a3;
+  box-shadow: 0 10px 28px rgba(67,97,238,0.35); display: none; transform: scale(1.08);
+}
+
+/* FIXED EXIT BUTTON */
+#fixed-exit-btn {
+  position: fixed; bottom: 20px; right: 20px;
+  width: 50px; height: 50px;
+  background: #ef4444; color: #fff;
+  border: none; border-radius: 50%;
+  font-size: 1.25rem; cursor: pointer;
+  box-shadow: 0 4px 16px rgba(239,68,68,0.45);
+  z-index: 8888;
+  display: flex; align-items: center; justify-content: center;
+  transition: background 0.15s, transform 0.15s;
+}
+#fixed-exit-btn:hover { background: #dc2626; transform: scale(1.1); }
+
+/* RESULT */
+.result-header { padding: 32px 26px 20px; text-align: center; }
+.result-emoji { font-size: 3.5rem; margin-bottom: 8px; }
+.result-msg { font-family: 'Nunito', sans-serif; font-weight: 900; font-size: 1.5rem; color: var(--text); }
+.result-score { font-family: 'Nunito', sans-serif; font-weight: 900; font-size: 3rem; color: var(--primary); line-height: 1.1; margin: 6px 0 2px; }
+.result-sub { font-size: 0.8rem; color: var(--muted); }
+.stat-row { display: flex; gap: 10px; margin: 16px 0; }
+.stat-box { flex: 1; padding: 14px 8px; border-radius: 14px; text-align: center; }
+.stat-val { font-family: 'Nunito', sans-serif; font-weight: 900; font-size: 1.6rem; margin-top: 3px; }
+.stat-lbl { font-size: 0.7rem; font-weight: 700; }
+
+/* CHARTS */
+.chart-row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin: 16px 0; }
+.chart-box { background: #f8fafc; border-radius: 14px; padding: 14px; border: 1.5px solid #e5e7eb; }
+.chart-box-title { font-size: 0.72rem; font-weight: 700; color: var(--muted); text-align: center; margin-bottom: 10px; }
+.chart-container { position: relative; height: 140px; }
+
+/* WRONG LIST */
+.wrong-list { background: #fef2f2; border-radius: 14px; padding: 14px 16px; margin: 12px 0; }
+.wrong-list-title { font-size: 0.78rem; font-weight: 700; color: #dc2626; margin-bottom: 10px; }
+.wrong-item { padding: 8px 0; border-bottom: 1px solid #fee2e2; font-size: 0.82rem; }
+.wrong-item:last-child { border-bottom: none; padding-bottom: 0; }
+.wrong-orig { color: #64748b; margin-bottom: 3px; }
+.wrong-ans { color: var(--primary); font-weight: 700; }
+.wrong-ans b { color: #16a34a; font-weight: 800; }
+
+/* 오답노트 */
+.note-header { background: linear-gradient(135deg, #7c3aed 0%, #a78bfa 100%); padding: 28px 26px 24px; text-align: center; position: relative; }
+.note-header h2 { font-family: 'Nunito', sans-serif; font-weight: 900; font-size: 1.4rem; color: #fff; margin-top: 6px; }
+.note-header p { color: rgba(255,255,255,0.85); font-size: 0.83rem; margin-top: 4px; }
+.note-empty { text-align: center; padding: 30px 0; font-size: 0.9rem; color: var(--muted); }
+.note-item { padding: 12px 0; border-bottom: 1px solid #f1f5f9; font-size: 0.84rem; }
+.note-item:last-child { border-bottom: none; }
+.note-orig { color: #64748b; margin-bottom: 4px; font-size: 0.8rem; }
+.note-ans { color: var(--primary); font-weight: 700; }
+.note-ans b { color: #16a34a; }
+.note-cat { display: inline-flex; gap: 4px; align-items: center; font-size: 0.68rem; color: var(--muted); margin-bottom: 4px; }
+
+/* TOAST */
+#toast {
+  position: fixed; bottom: 80px; left: 50%; transform: translateX(-50%);
+  background: #1e293b; color: #fff; padding: 10px 22px;
+  border-radius: 30px; font-size: 0.85rem; font-weight: 700;
+  opacity: 0; transition: opacity 0.3s; z-index: 9000;
+  white-space: nowrap;
+}
+#toast.show { opacity: 1; }
+
+.fade-in { animation: fadeUp 0.35s ease; }
+@keyframes fadeUp { from{opacity:0;transform:translateY(12px);} to{opacity:1;transform:translateY(0);} }
+</style>
+</head>
+<body>
+<div id="app"></div>
+<div id="touch-ghost"></div>
+<div id="toast"></div>
+<button id="fixed-exit-btn" onclick="goHome()" title="처음으로">🏠</button>
+
+<script>
+// =========================================================
+// QUESTION BANK  (165개 — 기존 55 × 3배)
+// =========================================================
+const QBANK = [
+  // ══ BE동사 부정문 ══
+  {original:"I am a student.",task:"부정문",cat:"be",parts:["I am ",{s:"not"}," a student."],chips:["not","do","did"]},
+  {original:"You are happy.",task:"부정문",cat:"be",parts:["You are ",{s:"not"}," happy."],chips:["not","do","does"]},
+  {original:"He is tired.",task:"부정문",cat:"be",parts:["He is ",{s:"not"}," tired."],chips:["not","do","does"]},
+  {original:"We are ready.",task:"부정문",cat:"be",parts:["We are ",{s:"not"}," ready."],chips:["not","do","did"]},
+  {original:"They are busy.",task:"부정문",cat:"be",parts:["They are ",{s:"not"}," busy."],chips:["not","does","did"]},
+  {original:"I was late.",task:"부정문",cat:"be",parts:["I was ",{s:"not"}," late."],chips:["not","do","did"]},
+  {original:"She was sick.",task:"부정문",cat:"be",parts:["She was ",{s:"not"}," sick."],chips:["not","does","did"]},
+  {original:"You were kind.",task:"부정문",cat:"be",parts:["You were ",{s:"not"}," kind."],chips:["not","do","did"]},
+  {original:"We were excited.",task:"부정문",cat:"be",parts:["We were ",{s:"not"}," excited."],chips:["not","does","did"]},
+  {original:"They will be here.",task:"부정문",cat:"be",parts:["They will ",{s:"not"}," be here."],chips:["not","do","does"]},
+  {original:"I will be a teacher.",task:"부정문",cat:"be",parts:["I will ",{s:"not"}," be a teacher."],chips:["not","do","did"]},
+  {original:"She is smart.",task:"부정문",cat:"be",parts:["She is ",{s:"not"}," smart."],chips:["not","do","does"]},
+  {original:"It is cold.",task:"부정문",cat:"be",parts:["It is ",{s:"not"}," cold."],chips:["not","do","did"]},
+  {original:"He was angry.",task:"부정문",cat:"be",parts:["He was ",{s:"not"}," angry."],chips:["not","does","did"]},
+  {original:"They were late.",task:"부정문",cat:"be",parts:["They were ",{s:"not"}," late."],chips:["not","do","did"]},
+  {original:"I am hungry.",task:"부정문",cat:"be",parts:["I am ",{s:"not"}," hungry."],chips:["not","do","does"]},
+  {original:"You are tall.",task:"부정문",cat:"be",parts:["You are ",{s:"not"}," tall."],chips:["not","do","did"]},
+  {original:"It was raining.",task:"부정문",cat:"be",parts:["It was ",{s:"not"}," raining."],chips:["not","does","did"]},
+  {original:"We will be ready.",task:"부정문",cat:"be",parts:["We will ",{s:"not"}," be ready."],chips:["not","do","did"]},
+  {original:"He will be here.",task:"부정문",cat:"be",parts:["He will ",{s:"not"}," be here."],chips:["not","does","did"]},
+  {original:"She is a doctor.",task:"부정문",cat:"be",parts:["She is ",{s:"not"}," a doctor."],chips:["not","do","does"]},
+  {original:"They are students.",task:"부정문",cat:"be",parts:["They are ",{s:"not"}," students."],chips:["not","do","did"]},
+  {original:"It is hot today.",task:"부정문",cat:"be",parts:["It is ",{s:"not"}," hot today."],chips:["not","do","does"]},
+  {original:"We were wrong.",task:"부정문",cat:"be",parts:["We were ",{s:"not"}," wrong."],chips:["not","do","did"]},
+  {original:"I was at home.",task:"부정문",cat:"be",parts:["I was ",{s:"not"}," at home."],chips:["not","do","does"]},
+
+  // ══ BE동사 의문문 ══
+  {original:"I am a student.",task:"의문문",cat:"be",parts:[{s:"Am"}," I a student?"],chips:["Am","Are","Is","Was"]},
+  {original:"You are happy.",task:"의문문",cat:"be",parts:[{s:"Are"}," you happy?"],chips:["Are","Am","Is","Were"]},
+  {original:"He is tired.",task:"의문문",cat:"be",parts:[{s:"Is"}," he tired?"],chips:["Is","Are","Am","Was"]},
+  {original:"We are ready.",task:"의문문",cat:"be",parts:[{s:"Are"}," we ready?"],chips:["Are","Is","Am","Were"]},
+  {original:"I was late.",task:"의문문",cat:"be",parts:[{s:"Was"}," I late?"],chips:["Was","Were","Is","Am"]},
+  {original:"She was sick.",task:"의문문",cat:"be",parts:[{s:"Was"}," she sick?"],chips:["Was","Were","Is","Does"]},
+  {original:"You were kind.",task:"의문문",cat:"be",parts:[{s:"Were"}," you kind?"],chips:["Were","Was","Are","Did"]},
+  {original:"We were excited.",task:"의문문",cat:"be",parts:[{s:"Were"}," we excited?"],chips:["Were","Was","Are","Did"]},
+  {original:"They will be here.",task:"의문문",cat:"be",parts:[{s:"Will"}," they be here?"],chips:["Will","Would","Do","Did"]},
+  {original:"She is smart.",task:"의문문",cat:"be",parts:[{s:"Is"}," she smart?"],chips:["Is","Are","Was","Am"]},
+  {original:"It is cold.",task:"의문문",cat:"be",parts:[{s:"Is"}," it cold?"],chips:["Is","Are","Was","Does"]},
+  {original:"He was angry.",task:"의문문",cat:"be",parts:[{s:"Was"}," he angry?"],chips:["Was","Were","Is","Did"]},
+  {original:"They were late.",task:"의문문",cat:"be",parts:[{s:"Were"}," they late?"],chips:["Were","Was","Are","Did"]},
+  {original:"I am hungry.",task:"의문문",cat:"be",parts:[{s:"Am"}," I hungry?"],chips:["Am","Are","Is","Was"]},
+  {original:"You are tall.",task:"의문문",cat:"be",parts:[{s:"Are"}," you tall?"],chips:["Are","Am","Is","Were"]},
+  {original:"It was raining.",task:"의문문",cat:"be",parts:[{s:"Was"}," it raining?"],chips:["Was","Were","Is","Did"]},
+  {original:"We will be ready.",task:"의문문",cat:"be",parts:[{s:"Will"}," we be ready?"],chips:["Will","Would","Do","Did"]},
+  {original:"She is a doctor.",task:"의문문",cat:"be",parts:[{s:"Is"}," she a doctor?"],chips:["Is","Are","Was","Am"]},
+  {original:"They are students.",task:"의문문",cat:"be",parts:[{s:"Are"}," they students?"],chips:["Are","Is","Were","Do"]},
+  {original:"It is hot today.",task:"의문문",cat:"be",parts:[{s:"Is"}," it hot today?"],chips:["Is","Are","Was","Does"]},
+  {original:"We were wrong.",task:"의문문",cat:"be",parts:[{s:"Were"}," we wrong?"],chips:["Were","Was","Are","Did"]},
+  {original:"I was at home.",task:"의문문",cat:"be",parts:[{s:"Was"}," I at home?"],chips:["Was","Were","Am","Did"]},
+  {original:"He will be here.",task:"의문문",cat:"be",parts:[{s:"Will"}," he be here?"],chips:["Will","Would","Does","Did"]},
+
+  // ══ 일반동사 현재 부정문 (1·2인칭/복수) ══
+  {original:"I play soccer.",task:"부정문",cat:"gen",parts:["I ",{s:"do"}," ",{s:"not"}," play soccer."],chips:["do","does","not","did"]},
+  {original:"You like music.",task:"부정문",cat:"gen",parts:["You ",{s:"do"}," ",{s:"not"}," like music."],chips:["do","does","not","did"]},
+  {original:"They eat lunch.",task:"부정문",cat:"gen",parts:["They ",{s:"do"}," ",{s:"not"}," eat lunch."],chips:["do","does","not","did"]},
+  {original:"We study English.",task:"부정문",cat:"gen",parts:["We ",{s:"do"}," ",{s:"not"}," study English."],chips:["do","does","not","did"]},
+  {original:"I watch TV.",task:"부정문",cat:"gen",parts:["I ",{s:"do"}," ",{s:"not"}," watch TV."],chips:["do","does","not","did"]},
+  {original:"You speak Korean.",task:"부정문",cat:"gen",parts:["You ",{s:"do"}," ",{s:"not"}," speak Korean."],chips:["do","does","not","did"]},
+  {original:"They live here.",task:"부정문",cat:"gen",parts:["They ",{s:"do"}," ",{s:"not"}," live here."],chips:["do","does","not","did"]},
+  {original:"We go to school.",task:"부정문",cat:"gen",parts:["We ",{s:"do"}," ",{s:"not"}," go to school."],chips:["do","does","not","did"]},
+  {original:"I drink coffee.",task:"부정문",cat:"gen",parts:["I ",{s:"do"}," ",{s:"not"}," drink coffee."],chips:["do","does","not","did"]},
+  {original:"You know him.",task:"부정문",cat:"gen",parts:["You ",{s:"do"}," ",{s:"not"}," know him."],chips:["do","does","not","did"]},
+  {original:"We use computers.",task:"부정문",cat:"gen",parts:["We ",{s:"do"}," ",{s:"not"}," use computers."],chips:["do","does","not","did"]},
+  {original:"They walk to school.",task:"부정문",cat:"gen",parts:["They ",{s:"do"}," ",{s:"not"}," walk to school."],chips:["do","does","not","did"]},
+
+  // ══ 일반동사 현재 3인칭 단수 부정문 ══
+  {original:"He plays soccer.",task:"부정문",cat:"gen",parts:["He ",{s:"does"}," ",{s:"not"}," ",{s:"play"}," soccer."],chips:["does","do","not","play","plays","did"]},
+  {original:"She likes coffee.",task:"부정문",cat:"gen",parts:["She ",{s:"does"}," ",{s:"not"}," ",{s:"like"}," coffee."],chips:["does","do","not","like","likes","did"]},
+  {original:"He comes early.",task:"부정문",cat:"gen",parts:["He ",{s:"does"}," ",{s:"not"}," ",{s:"come"}," early."],chips:["does","do","not","come","comes","did"]},
+  {original:"She teaches math.",task:"부정문",cat:"gen",parts:["She ",{s:"does"}," ",{s:"not"}," ",{s:"teach"}," math."],chips:["does","do","not","teach","teaches","did"]},
+  {original:"He watches TV.",task:"부정문",cat:"gen",parts:["He ",{s:"does"}," ",{s:"not"}," ",{s:"watch"}," TV."],chips:["does","do","not","watch","watches","did"]},
+  {original:"She speaks French.",task:"부정문",cat:"gen",parts:["She ",{s:"does"}," ",{s:"not"}," ",{s:"speak"}," French."],chips:["does","do","not","speak","speaks","did"]},
+  {original:"He knows the answer.",task:"부정문",cat:"gen",parts:["He ",{s:"does"}," ",{s:"not"}," ",{s:"know"}," the answer."],chips:["does","do","not","know","knows","did"]},
+  {original:"She runs every day.",task:"부정문",cat:"gen",parts:["She ",{s:"does"}," ",{s:"not"}," ",{s:"run"}," every day."],chips:["does","do","not","run","runs","did"]},
+  {original:"He lives in Seoul.",task:"부정문",cat:"gen",parts:["He ",{s:"does"}," ",{s:"not"}," ",{s:"live"}," in Seoul."],chips:["does","do","not","live","lives","did"]},
+  {original:"She reads books.",task:"부정문",cat:"gen",parts:["She ",{s:"does"}," ",{s:"not"}," ",{s:"read"}," books."],chips:["does","do","not","read","reads","did"]},
+  {original:"He drives a car.",task:"부정문",cat:"gen",parts:["He ",{s:"does"}," ",{s:"not"}," ",{s:"drive"}," a car."],chips:["does","do","not","drive","drives","did"]},
+  {original:"She eats breakfast.",task:"부정문",cat:"gen",parts:["She ",{s:"does"}," ",{s:"not"}," ",{s:"eat"}," breakfast."],chips:["does","do","not","eat","eats","did"]},
+
+  // ══ 일반동사 현재 의문문 ══
+  {original:"I play soccer.",task:"의문문",cat:"gen",parts:[{s:"Do"}," I play soccer?"],chips:["Do","Does","Did","Am"]},
+  {original:"You like music.",task:"의문문",cat:"gen",parts:[{s:"Do"}," you like music?"],chips:["Do","Does","Did","Are"]},
+  {original:"They eat lunch.",task:"의문문",cat:"gen",parts:[{s:"Do"}," they eat lunch?"],chips:["Do","Does","Did","Are"]},
+  {original:"He plays soccer.",task:"의문문",cat:"gen",parts:[{s:"Does"}," he ",{s:"play"}," soccer?"],chips:["Does","Do","Did","play","plays"]},
+  {original:"She likes coffee.",task:"의문문",cat:"gen",parts:[{s:"Does"}," she ",{s:"like"}," coffee?"],chips:["Does","Do","Did","like","likes"]},
+  {original:"He comes early.",task:"의문문",cat:"gen",parts:[{s:"Does"}," he ",{s:"come"}," early?"],chips:["Does","Do","Did","come","comes"]},
+  {original:"I watch TV.",task:"의문문",cat:"gen",parts:[{s:"Do"}," I watch TV?"],chips:["Do","Does","Did","Am"]},
+  {original:"You speak Korean.",task:"의문문",cat:"gen",parts:[{s:"Do"}," you speak Korean?"],chips:["Do","Does","Did","Are"]},
+  {original:"They live here.",task:"의문문",cat:"gen",parts:[{s:"Do"}," they live here?"],chips:["Do","Does","Did","Are"]},
+  {original:"He watches TV.",task:"의문문",cat:"gen",parts:[{s:"Does"}," he ",{s:"watch"}," TV?"],chips:["Does","Do","Did","watch","watches"]},
+  {original:"She speaks French.",task:"의문문",cat:"gen",parts:[{s:"Does"}," she ",{s:"speak"}," French?"],chips:["Does","Do","Did","speak","speaks"]},
+  {original:"He knows the answer.",task:"의문문",cat:"gen",parts:[{s:"Does"}," he ",{s:"know"}," the answer?"],chips:["Does","Do","Did","know","knows"]},
+  {original:"She reads books.",task:"의문문",cat:"gen",parts:[{s:"Does"}," she ",{s:"read"}," books?"],chips:["Does","Do","Did","read","reads"]},
+  {original:"We go to school.",task:"의문문",cat:"gen",parts:[{s:"Do"}," we go to school?"],chips:["Do","Does","Did","Are"]},
+  {original:"He drives a car.",task:"의문문",cat:"gen",parts:[{s:"Does"}," he ",{s:"drive"}," a car?"],chips:["Does","Do","Did","drive","drives"]},
+  {original:"She eats breakfast.",task:"의문문",cat:"gen",parts:[{s:"Does"}," she ",{s:"eat"}," breakfast?"],chips:["Does","Do","Did","eat","eats"]},
+  {original:"We use computers.",task:"의문문",cat:"gen",parts:[{s:"Do"}," we use computers?"],chips:["Do","Does","Did","Are"]},
+  {original:"They walk to school.",task:"의문문",cat:"gen",parts:[{s:"Do"}," they walk to school?"],chips:["Do","Does","Did","Are"]},
+
+  // ══ 일반동사 과거 부정문 ══
+  {original:"I played soccer.",task:"부정문",cat:"gen",parts:["I ",{s:"did"}," ",{s:"not"}," ",{s:"play"}," soccer."],chips:["did","do","does","not","play","played"]},
+  {original:"She went home.",task:"부정문",cat:"gen",parts:["She ",{s:"did"}," ",{s:"not"}," ",{s:"go"}," home."],chips:["did","do","does","not","go","went"]},
+  {original:"He came late.",task:"부정문",cat:"gen",parts:["He ",{s:"did"}," ",{s:"not"}," ",{s:"come"}," late."],chips:["did","do","does","not","come","came"]},
+  {original:"They studied hard.",task:"부정문",cat:"gen",parts:["They ",{s:"did"}," ",{s:"not"}," ",{s:"study"}," hard."],chips:["did","do","does","not","study","studied"]},
+  {original:"She ate breakfast.",task:"부정문",cat:"gen",parts:["She ",{s:"did"}," ",{s:"not"}," ",{s:"eat"}," breakfast."],chips:["did","do","does","not","eat","ate"]},
+  {original:"He ran fast.",task:"부정문",cat:"gen",parts:["He ",{s:"did"}," ",{s:"not"}," ",{s:"run"}," fast."],chips:["did","do","does","not","run","ran"]},
+  {original:"I wrote a letter.",task:"부정문",cat:"gen",parts:["I ",{s:"did"}," ",{s:"not"}," ",{s:"write"}," a letter."],chips:["did","do","does","not","write","wrote"]},
+  {original:"She sang a song.",task:"부정문",cat:"gen",parts:["She ",{s:"did"}," ",{s:"not"}," ",{s:"sing"}," a song."],chips:["did","do","does","not","sing","sang"]},
+  {original:"They won the game.",task:"부정문",cat:"gen",parts:["They ",{s:"did"}," ",{s:"not"}," ",{s:"win"}," the game."],chips:["did","do","does","not","win","won"]},
+  {original:"He took a photo.",task:"부정문",cat:"gen",parts:["He ",{s:"did"}," ",{s:"not"}," ",{s:"take"}," a photo."],chips:["did","do","does","not","take","took"]},
+  {original:"We watched a movie.",task:"부정문",cat:"gen",parts:["We ",{s:"did"}," ",{s:"not"}," ",{s:"watch"}," a movie."],chips:["did","do","does","not","watch","watched"]},
+  {original:"She spoke English.",task:"부정문",cat:"gen",parts:["She ",{s:"did"}," ",{s:"not"}," ",{s:"speak"}," English."],chips:["did","do","does","not","speak","spoke"]},
+  {original:"I knew the answer.",task:"부정문",cat:"gen",parts:["I ",{s:"did"}," ",{s:"not"}," ",{s:"know"}," the answer."],chips:["did","do","does","not","know","knew"]},
+  {original:"He made a mistake.",task:"부정문",cat:"gen",parts:["He ",{s:"did"}," ",{s:"not"}," ",{s:"make"}," a mistake."],chips:["did","do","does","not","make","made"]},
+  {original:"They bought a car.",task:"부정문",cat:"gen",parts:["They ",{s:"did"}," ",{s:"not"}," ",{s:"buy"}," a car."],chips:["did","do","does","not","buy","bought"]},
+  {original:"She gave a gift.",task:"부정문",cat:"gen",parts:["She ",{s:"did"}," ",{s:"not"}," ",{s:"give"}," a gift."],chips:["did","do","does","not","give","gave"]},
+  {original:"He read a book.",task:"부정문",cat:"gen",parts:["He ",{s:"did"}," ",{s:"not"}," ",{s:"read"}," a book."],chips:["did","do","does","not","read","read"]},
+  {original:"We drove to the park.",task:"부정문",cat:"gen",parts:["We ",{s:"did"}," ",{s:"not"}," ",{s:"drive"}," to the park."],chips:["did","do","does","not","drive","drove"]},
+  {original:"I met my friend.",task:"부정문",cat:"gen",parts:["I ",{s:"did"}," ",{s:"not"}," ",{s:"meet"}," my friend."],chips:["did","do","does","not","meet","met"]},
+  {original:"She found her key.",task:"부정문",cat:"gen",parts:["She ",{s:"did"}," ",{s:"not"}," ",{s:"find"}," her key."],chips:["did","do","does","not","find","found"]},
+
+  // ══ 일반동사 과거 의문문 ══
+  {original:"I played soccer.",task:"의문문",cat:"gen",parts:[{s:"Did"}," I ",{s:"play"}," soccer?"],chips:["Did","Do","Does","play","played"]},
+  {original:"She went home.",task:"의문문",cat:"gen",parts:[{s:"Did"}," she ",{s:"go"}," home?"],chips:["Did","Do","Does","go","went"]},
+  {original:"He came late.",task:"의문문",cat:"gen",parts:[{s:"Did"}," he ",{s:"come"}," late?"],chips:["Did","Do","Does","come","came"]},
+  {original:"They studied hard.",task:"의문문",cat:"gen",parts:[{s:"Did"}," they ",{s:"study"}," hard?"],chips:["Did","Do","Does","study","studied"]},
+  {original:"She ate breakfast.",task:"의문문",cat:"gen",parts:[{s:"Did"}," she ",{s:"eat"}," breakfast?"],chips:["Did","Do","Does","eat","ate"]},
+  {original:"He ran fast.",task:"의문문",cat:"gen",parts:[{s:"Did"}," he ",{s:"run"}," fast?"],chips:["Did","Do","Does","run","ran"]},
+  {original:"I wrote a letter.",task:"의문문",cat:"gen",parts:[{s:"Did"}," I ",{s:"write"}," a letter?"],chips:["Did","Do","Does","write","wrote"]},
+  {original:"She sang a song.",task:"의문문",cat:"gen",parts:[{s:"Did"}," she ",{s:"sing"}," a song?"],chips:["Did","Do","Does","sing","sang"]},
+  {original:"They won the game.",task:"의문문",cat:"gen",parts:[{s:"Did"}," they ",{s:"win"}," the game?"],chips:["Did","Do","Does","win","won"]},
+  {original:"He took a photo.",task:"의문문",cat:"gen",parts:[{s:"Did"}," he ",{s:"take"}," a photo?"],chips:["Did","Do","Does","take","took"]},
+  {original:"We watched a movie.",task:"의문문",cat:"gen",parts:[{s:"Did"}," we ",{s:"watch"}," a movie?"],chips:["Did","Do","Does","watch","watched"]},
+  {original:"She spoke English.",task:"의문문",cat:"gen",parts:[{s:"Did"}," she ",{s:"speak"}," English?"],chips:["Did","Do","Does","speak","spoke"]},
+  {original:"I knew the answer.",task:"의문문",cat:"gen",parts:[{s:"Did"}," I ",{s:"know"}," the answer?"],chips:["Did","Do","Does","know","knew"]},
+  {original:"He made a mistake.",task:"의문문",cat:"gen",parts:[{s:"Did"}," he ",{s:"make"}," a mistake?"],chips:["Did","Do","Does","make","made"]},
+  {original:"They bought a car.",task:"의문문",cat:"gen",parts:[{s:"Did"}," they ",{s:"buy"}," a car?"],chips:["Did","Do","Does","buy","bought"]},
+  {original:"She gave a gift.",task:"의문문",cat:"gen",parts:[{s:"Did"}," she ",{s:"give"}," a gift?"],chips:["Did","Do","Does","give","gave"]},
+  {original:"He read a book.",task:"의문문",cat:"gen",parts:[{s:"Did"}," he ",{s:"read"}," a book?"],chips:["Did","Do","Does","read","read"]},
+  {original:"We drove to the park.",task:"의문문",cat:"gen",parts:[{s:"Did"}," we ",{s:"drive"}," to the park?"],chips:["Did","Do","Does","drive","drove"]},
+  {original:"I met my friend.",task:"의문문",cat:"gen",parts:[{s:"Did"}," I ",{s:"meet"}," my friend?"],chips:["Did","Do","Does","meet","met"]},
+  {original:"She found her key.",task:"의문문",cat:"gen",parts:[{s:"Did"}," she ",{s:"find"}," her key?"],chips:["Did","Do","Does","find","found"]},
+
+  // ══ 조동사 부정문 ══
+  {original:"I can swim.",task:"부정문",cat:"mod",parts:["I can ",{s:"not"}," swim."],chips:["not","do","did","does"]},
+  {original:"She can drive.",task:"부정문",cat:"mod",parts:["She can ",{s:"not"}," drive."],chips:["not","does","did","do"]},
+  {original:"You must study.",task:"부정문",cat:"mod",parts:["You must ",{s:"not"}," study."],chips:["not","do","does","did"]},
+  {original:"They should leave.",task:"부정문",cat:"mod",parts:["They should ",{s:"not"}," leave."],chips:["not","do","did","does"]},
+  {original:"He will come.",task:"부정문",cat:"mod",parts:["He will ",{s:"not"}," come."],chips:["not","does","did","do"]},
+  {original:"I will study.",task:"부정문",cat:"mod",parts:["I will ",{s:"not"}," study."],chips:["not","do","does","did"]},
+  {original:"We can run.",task:"부정문",cat:"mod",parts:["We can ",{s:"not"}," run."],chips:["not","do","did","does"]},
+  {original:"He must go.",task:"부정문",cat:"mod",parts:["He must ",{s:"not"}," go."],chips:["not","does","did","do"]},
+  {original:"She should wait.",task:"부정문",cat:"mod",parts:["She should ",{s:"not"}," wait."],chips:["not","does","do","did"]},
+  {original:"They will win.",task:"부정문",cat:"mod",parts:["They will ",{s:"not"}," win."],chips:["not","do","did","does"]},
+  {original:"I should give up.",task:"부정문",cat:"mod",parts:["I should ",{s:"not"}," give up."],chips:["not","do","does","did"]},
+  {original:"You can skip this.",task:"부정문",cat:"mod",parts:["You can ",{s:"not"}," skip this."],chips:["not","do","does","did"]},
+  {original:"She will be late.",task:"부정문",cat:"mod",parts:["She will ",{s:"not"}," be late."],chips:["not","does","do","did"]},
+  {original:"He can speak.",task:"부정문",cat:"mod",parts:["He can ",{s:"not"}," speak."],chips:["not","does","did","do"]},
+  {original:"We must stop.",task:"부정문",cat:"mod",parts:["We must ",{s:"not"}," stop."],chips:["not","do","did","does"]},
+  {original:"You will be sorry.",task:"부정문",cat:"mod",parts:["You will ",{s:"not"}," be sorry."],chips:["not","do","does","did"]},
+  {original:"I can help you.",task:"부정문",cat:"mod",parts:["I can ",{s:"not"}," help you."],chips:["not","do","does","did"]},
+  {original:"She must leave now.",task:"부정문",cat:"mod",parts:["She must ",{s:"not"}," leave now."],chips:["not","does","do","did"]},
+  {original:"He should try harder.",task:"부정문",cat:"mod",parts:["He should ",{s:"not"}," try harder."],chips:["not","does","do","did"]},
+  {original:"They can stay.",task:"부정문",cat:"mod",parts:["They can ",{s:"not"}," stay."],chips:["not","do","did","does"]},
+
+  // ══ 조동사 의문문 ══
+  {original:"I can swim.",task:"의문문",cat:"mod",parts:[{s:"Can"}," I swim?"],chips:["Can","Could","Do","Did"]},
+  {original:"She can drive.",task:"의문문",cat:"mod",parts:[{s:"Can"}," she drive?"],chips:["Can","Could","Does","Did"]},
+  {original:"You must study.",task:"의문문",cat:"mod",parts:[{s:"Must"}," you study?"],chips:["Must","Should","Do","Did"]},
+  {original:"They should leave.",task:"의문문",cat:"mod",parts:[{s:"Should"}," they leave?"],chips:["Should","Must","Do","Did"]},
+  {original:"He will come.",task:"의문문",cat:"mod",parts:[{s:"Will"}," he come?"],chips:["Will","Would","Does","Did"]},
+  {original:"I will study.",task:"의문문",cat:"mod",parts:[{s:"Will"}," I study?"],chips:["Will","Would","Do","Did"]},
+  {original:"We can run.",task:"의문문",cat:"mod",parts:[{s:"Can"}," we run?"],chips:["Can","Could","Do","Did"]},
+  {original:"He must go.",task:"의문문",cat:"mod",parts:[{s:"Must"}," he go?"],chips:["Must","Should","Does","Did"]},
+  {original:"She should wait.",task:"의문문",cat:"mod",parts:[{s:"Should"}," she wait?"],chips:["Should","Must","Does","Did"]},
+  {original:"They will win.",task:"의문문",cat:"mod",parts:[{s:"Will"}," they win?"],chips:["Will","Would","Do","Did"]},
+  {original:"I should give up.",task:"의문문",cat:"mod",parts:[{s:"Should"}," I give up?"],chips:["Should","Must","Do","Did"]},
+  {original:"You can skip this.",task:"의문문",cat:"mod",parts:[{s:"Can"}," you skip this?"],chips:["Can","Could","Do","Did"]},
+  {original:"She will be late.",task:"의문문",cat:"mod",parts:[{s:"Will"}," she be late?"],chips:["Will","Would","Does","Did"]},
+  {original:"He can speak.",task:"의문문",cat:"mod",parts:[{s:"Can"}," he speak?"],chips:["Can","Could","Does","Did"]},
+  {original:"We must stop.",task:"의문문",cat:"mod",parts:[{s:"Must"}," we stop?"],chips:["Must","Should","Do","Did"]},
+  {original:"You will be sorry.",task:"의문문",cat:"mod",parts:[{s:"Will"}," you be sorry?"],chips:["Will","Would","Do","Did"]},
+  {original:"I can help you.",task:"의문문",cat:"mod",parts:[{s:"Can"}," I help you?"],chips:["Can","Could","Do","Did"]},
+  {original:"She must leave now.",task:"의문문",cat:"mod",parts:[{s:"Must"}," she leave now?"],chips:["Must","Should","Does","Did"]},
+  {original:"He should try harder.",task:"의문문",cat:"mod",parts:[{s:"Should"}," he try harder?"],chips:["Should","Must","Does","Did"]},
+  {original:"They can stay.",task:"의문문",cat:"mod",parts:[{s:"Can"}," they stay?"],chips:["Can","Could","Do","Did"]},
+];
+
+// =========================================================
+// STATE & localStorage
+// =========================================================
+const LS_KEY = 'wrongNote_negQ_v1';
+function loadSavedWrong() {
+  try { return JSON.parse(localStorage.getItem(LS_KEY) || '[]'); } catch(e) { return []; }
+}
+function saveSavedWrong(arr) {
+  try { localStorage.setItem(LS_KEY, JSON.stringify(arr)); } catch(e) {}
+}
+
+const state = {
+  screen: 'start',
+  questions: [],
+  index: 0, score: 0, correct: 0, skipped: 0,
+  slotFilled: {}, usedChipEls: new Set(),
+  wrongQ: [], lives: 3, hadWrong: false,
+  savedWrong: loadSavedWrong(),
+};
+
+let dragChipEl = null;
+let touchChipEl = null;
+
+// =========================================================
+// UTILS
+// =========================================================
+function shuffle(arr) {
+  const a = [...arr];
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a;
+}
+function pickQuestions() { return shuffle(QBANK).slice(0, 10); }
+function getSlots(parts) { return parts.filter(p => typeof p === 'object'); }
+function catLabel(c) { return {be:'be동사', gen:'일반동사', mod:'조동사'}[c]; }
+function catIcon(c)  { return {be:'🔵', gen:'🟢', mod:'🟣'}[c]; }
+function catClass(c) { return {be:'badge-be', gen:'badge-gen', mod:'badge-mod'}[c]; }
+function taskColor(t){ return t==='부정문' ? '#ef4444' : '#3b82f6'; }
+function taskIcon(t) { return t==='부정문' ? '❌' : '❓'; }
+
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 1800);
+}
+
+// =========================================================
+// RENDER
+// =========================================================
+function render() {
+  const app = document.getElementById('app');
+  if      (state.screen === 'start')     app.innerHTML = renderStart();
+  else if (state.screen === 'quiz')      app.innerHTML = renderQuiz();
+  else if (state.screen === 'result')    { app.innerHTML = renderResult(); setTimeout(renderCharts, 80); }
+  else if (state.screen === 'wrongNote') app.innerHTML = renderWrongNote();
+  bindEvents();
+}
+
+// ── START ──
+function renderStart() {
+  const cnt = state.savedWrong.length;
+  return `
+<div class="screen fade-in">
+  <div class="card">
+    <div class="start-header">
+      <span class="emoji">✏️</span>
+      <h1>부정문 · 의문문<br>드래그 퀴즈</h1>
+      <p>단어를 드래그해서 문장을 완성하세요!</p>
+    </div>
+    <div class="card-inner">
+      <div class="info-grid">
+        <div class="info-box"><div class="icon">🔵</div><div class="label">be동사</div><div class="val">am/is/are</div></div>
+        <div class="info-box"><div class="icon">🟢</div><div class="label">일반동사</div><div class="val">do/does/did</div></div>
+        <div class="info-box"><div class="icon">🟣</div><div class="label">조동사</div><div class="val">can/must/will</div></div>
+      </div>
+      <div class="rule-box">
+        <div class="rule-title">📌 퀴즈 방법</div>
+        <div class="rule-item">• <b>부정문</b>: not / do / does / did 드래그</div>
+        <div class="rule-item">• <b>의문문</b>: 앞으로 이동할 단어 드래그</div>
+        <div class="rule-item">• 동사 원형이 필요한 경우 함께 제공됩니다</div>
+        <div class="rule-item">• 10문제 · 매번 랜덤 출제 (총 ${QBANK.length}문제 풀)</div>
+      </div>
+      <button class="btn btn-primary" onclick="startQuiz()">시작하기 🚀</button>
+      <button class="btn btn-note" onclick="goWrongNote()">
+        📒 오답노트${cnt > 0 ? ' <span style="background:#7c3aed;color:#fff;border-radius:10px;padding:1px 8px;font-size:0.72rem;">'+cnt+'</span>' : ''}
+      </button>
+    </div>
+  </div>
+</div>`;
+}
+
+// ── QUIZ ──
+function renderQuiz() {
+  const q = state.questions[state.index];
+  const total = state.questions.length;
+  const prog = (state.index / total) * 100;
+  const hearts = '❤️'.repeat(state.lives) + '🖤'.repeat(3 - state.lives);
+
+  let sentenceHTML = '';
+  let slotIdx = 0;
+  for (const part of q.parts) {
+    if (typeof part === 'string') {
+      sentenceHTML += `<span class="word">${part}</span>`;
+    } else {
+      const sid = `slot-${slotIdx}`;
+      const filled = state.slotFilled[sid];
+      sentenceHTML += `<div class="drop-slot ${filled ? 'correct' : ''}" id="${sid}" data-slot="${slotIdx}" data-answer="${part.s}">
+        ${filled ? `<span class="filled-text">${part.s}</span>` : `<span class="ph">빈칸</span>`}
+      </div>`;
+      slotIdx++;
+    }
+  }
+
+  const chipList = shuffle([...q.chips]);
+  let chipsHTML = chipList.map((chip, i) => {
+    const cid = `chip-${i}`;
+    const used = state.usedChipEls.has(cid);
+    return `<div class="chip${used ? ' used' : ''}" id="${cid}" data-chip="${chip}" draggable="true">${chip}</div>`;
+  }).join('');
+
+  return `
+<div class="screen fade-in">
+  <div class="card" id="quiz-card">
+    <div class="quiz-header">
+      <div class="top-row">
+        <span class="q-num">문제 ${state.index + 1} / ${total}</span>
+        <span class="score-badge">⭐ ${state.score}점</span>
+      </div>
+      <div class="progress-wrap"><div class="progress-bar" style="width:${prog}%"></div></div>
+    </div>
+    <div class="card-inner">
+      <div class="task-row">
+        <span class="badge ${catClass(q.cat)}">${catIcon(q.cat)} ${catLabel(q.cat)}</span>
+        <div class="task-type" style="margin-top:10px;">
+          <span class="highlight" style="color:${taskColor(q.task)}">${taskIcon(q.task)} ${q.task}</span> 만들기
+        </div>
+      </div>
+      <div class="original-wrap">
+        <div class="original-label">원래 문장</div>
+        <div class="original-sentence">${q.original}</div>
+      </div>
+      <div class="sentence-area">${sentenceHTML}</div>
+      <div class="chips-label">👇 단어를 빈칸으로 드래그하세요</div>
+      <div class="chip-area">${chipsHTML}</div>
+      <div class="quiz-bottom">
+        <div class="hearts">${hearts}</div>
+        <div class="quiz-bottom-right">
+          <button class="save-wrong-btn" onclick="saveCurrentToNote()">📒 오답저장</button>
+          <button class="skip-btn" onclick="skipQ()">건너뛰기 ⏭</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>`;
+}
+
+// ── RESULT ──
+function renderResult() {
+  const total = state.questions.length;
+  const pct = Math.round((state.correct / total) * 100);
+  const wrongCount = state.wrongQ.filter(q => !q._skipped).length;
+  const skipCount  = state.wrongQ.filter(q => q._skipped).length;
+  const emoji = pct >= 90 ? '🎉' : pct >= 70 ? '👍' : pct >= 50 ? '😊' : '💪';
+  const msg   = pct >= 90 ? '완벽해요!' : pct >= 70 ? '잘했어요!' : pct >= 50 ? '좋아요!' : '계속 연습해요!';
+
+  const wrongHTML = state.wrongQ.length > 0 ? `
+    <div class="wrong-list">
+      <div class="wrong-list-title">❌ 확인할 문제 (${state.wrongQ.length}개)</div>
+      ${state.wrongQ.map(q => `
+        <div class="wrong-item">
+          <div class="wrong-orig">📝 ${q.original}</div>
+          <div class="wrong-ans">→ ${buildAnswerHighlighted(q)}</div>
+        </div>`).join('')}
+    </div>` : '';
+
+  return `
+<div class="screen fade-in">
+  <div class="card">
+    <div class="result-header">
+      <div class="result-emoji">${emoji}</div>
+      <div class="result-msg">${msg}</div>
+      <div class="result-score">${pct}<span style="font-size:1.4rem">점</span></div>
+      <div class="result-sub">${state.correct}개 정답 / 10문제</div>
+    </div>
+    <div class="card-inner" style="padding-top:0;">
+      <div class="stat-row">
+        <div class="stat-box" style="background:#f0fdf4;">
+          <div class="stat-lbl" style="color:#16a34a;">✅ 정답</div>
+          <div class="stat-val" style="color:#16a34a;">${state.correct}</div>
+        </div>
+        <div class="stat-box" style="background:#fef2f2;">
+          <div class="stat-lbl" style="color:#dc2626;">❌ 오답</div>
+          <div class="stat-val" style="color:#dc2626;">${wrongCount}</div>
+        </div>
+        <div class="stat-box" style="background:#f8fafc;">
+          <div class="stat-lbl" style="color:#64748b;">⏭ 스킵</div>
+          <div class="stat-val" style="color:#64748b;">${skipCount}</div>
+        </div>
+      </div>
+      <div class="chart-row">
+        <div class="chart-box">
+          <div class="chart-box-title">🍩 비율</div>
+          <div class="chart-container"><canvas id="pieChart"></canvas></div>
+        </div>
+        <div class="chart-box">
+          <div class="chart-box-title">📊 개수</div>
+          <div class="chart-container"><canvas id="barChart"></canvas></div>
+        </div>
+      </div>
+      ${wrongHTML}
+      <button class="btn btn-primary" onclick="startQuiz()">다시 풀기 🔄</button>
+      <button class="btn btn-secondary" onclick="goHome()">처음으로 🏠</button>
+    </div>
+  </div>
+</div>`;
+}
+
+function renderCharts() {
+  const c = state.correct;
+  const w = state.wrongQ.filter(q => !q._skipped).length;
+  const s = state.wrongQ.filter(q => q._skipped).length;
+  const pie = document.getElementById('pieChart');
+  const bar = document.getElementById('barChart');
+  if (!pie || !bar) return;
+
+  new Chart(pie, {
+    type: 'doughnut',
+    data: {
+      labels: ['정답','오답','스킵'],
+      datasets: [{ data: [c, w, s], backgroundColor: ['#4ade80','#f87171','#cbd5e1'], borderWidth: 0 }]
+    },
+    options: {
+      plugins: { legend: { position: 'bottom', labels: { boxWidth: 10, font: { size: 11 } } } },
+      cutout: '62%', maintainAspectRatio: false
+    }
+  });
+
+  new Chart(bar, {
+    type: 'bar',
+    data: {
+      labels: ['정답','오답','스킵'],
+      datasets: [{ data: [c, w, s], backgroundColor: ['#4ade80','#f87171','#cbd5e1'], borderRadius: 8, barThickness: 30 }]
+    },
+    options: {
+      plugins: { legend: { display: false } },
+      scales: {
+        y: { beginAtZero: true, ticks: { stepSize: 1 }, grid: { color: '#f1f5f9' } },
+        x: { grid: { display: false } }
+      },
+      maintainAspectRatio: false
+    }
+  });
+}
+
+// ── 오답노트 ──
+function renderWrongNote() {
+  const list = state.savedWrong;
+  const itemsHTML = list.length === 0
+    ? `<div class="note-empty">저장된 오답이 없습니다 🎉</div>`
+    : list.map(q => `
+      <div class="note-item">
+        <div class="note-cat">${catIcon(q.cat)} ${catLabel(q.cat)} · ${q.task}</div>
+        <div class="note-orig">📝 ${q.original}</div>
+        <div class="note-ans">→ ${buildAnswerHighlighted(q)}</div>
+      </div>`).join('');
+
+  return `
+<div class="screen fade-in">
+  <div class="card">
+    <div class="note-header">
+      <span class="emoji" style="font-size:2.2rem;margin-bottom:4px">📒</span>
+      <h2>오답노트</h2>
+      <p>저장된 오답 ${list.length}개</p>
+    </div>
+    <div class="card-inner">
+      ${itemsHTML}
+      <button class="btn btn-danger" onclick="clearNote()">🗑️ 오답 초기화</button>
+      <button class="btn btn-secondary" onclick="goHome()">← 처음으로</button>
+    </div>
+  </div>
+</div>`;
+}
+
+function buildAnswerHighlighted(q) {
+  return q.parts.map(p => {
+    if (typeof p === 'string') return p;
+    return `<b style="color:#16a34a;">${p.s}</b>`;
+  }).join('').replace(/\s{2,}/g,' ').trim();
+}
+
+// =========================================================
+// ACTIONS
+// =========================================================
+function saveCurrentToNote() {
+  const q = state.questions[state.index];
+  const key = q.original + q.task;
+  const already = state.savedWrong.some(w => w.original + w.task === key);
+  if (!already) {
+    state.savedWrong.push({ ...q });
+    saveSavedWrong(state.savedWrong);
+    showToast('📒 오답노트에 저장했습니다');
+  } else {
+    showToast('이미 저장된 문제입니다');
+  }
+}
+
+function clearNote() {
+  state.savedWrong = [];
+  saveSavedWrong([]);
+  render();
+  showToast('오답노트를 초기화했습니다');
+}
+
+function goWrongNote() { state.screen = 'wrongNote'; render(); }
+function goHome()      { state.screen = 'start';     render(); }
+
+function addWrongQ(skipped) {
+  const q = state.questions[state.index];
+  if (!state.wrongQ.find(w => w === q)) {
+    state.wrongQ.push({ ...q, _skipped: skipped });
+  }
+}
+
+function advanceQ() {
+  state.hadWrong = false;
+  state.usedChipEls = new Set();
+  state.slotFilled = {};
+  if (state.index < state.questions.length - 1) {
+    state.index++;
+    render();
+  } else {
+    state.screen = 'result';
+    render();
+  }
+}
+
+function skipQ() { addWrongQ(true); advanceQ(); }
+
+function startQuiz() {
+  Object.assign(state, {
+    screen: 'quiz',
+    questions: pickQuestions(),
+    index: 0, score: 0, correct: 0, skipped: 0, lives: 3,
+    slotFilled: {}, usedChipEls: new Set(),
+    wrongQ: [], hadWrong: false
+  });
+  render();
+}
+
+// =========================================================
+// DRAG & DROP
+// =========================================================
+function bindEvents() {
+  document.querySelectorAll('.chip').forEach(chip => {
+    chip.addEventListener('dragstart', e => {
+      if (chip.classList.contains('used')) { e.preventDefault(); return; }
+      dragChipEl = chip;
+      chip.classList.add('dragging');
+      e.dataTransfer.effectAllowed = 'move';
+    });
+    chip.addEventListener('dragend', () => {
+      chip.classList.remove('dragging');
+      dragChipEl = null;
+    });
+    chip.addEventListener('touchstart', onTouchStart, { passive: false });
+    chip.addEventListener('touchmove',  onTouchMove,  { passive: false });
+    chip.addEventListener('touchend',   onTouchEnd,   { passive: false });
+  });
+
+  document.querySelectorAll('.drop-slot').forEach(slot => {
+    slot.addEventListener('dragover',  e => { e.preventDefault(); slot.classList.add('drag-over'); });
+    slot.addEventListener('dragleave', ()  => slot.classList.remove('drag-over'));
+    slot.addEventListener('drop', e => {
+      e.preventDefault(); slot.classList.remove('drag-over');
+      handleDrop(slot);
+    });
+  });
+}
+
+function handleDrop(slotEl) {
+  const chip = dragChipEl;
+  if (!chip || chip.classList.contains('used')) return;
+  if (state.slotFilled[slotEl.id]) return;
+
+  const answer  = slotEl.dataset.answer;
+  const dropped = chip.dataset.chip;
+
+  if (dropped === answer) {
+    state.slotFilled[slotEl.id] = true;
+    state.usedChipEls.add(chip.id);
+    chip.classList.add('used');
+    slotEl.classList.add('correct');
+    slotEl.innerHTML = `<span class="filled-text">${answer}</span>`;
+
+    const q = state.questions[state.index];
+    const totalSlots = getSlots(q.parts).length;
+    const filled = Object.keys(state.slotFilled).filter(k => state.slotFilled[k]).length;
+
+    if (filled === totalSlots) {
+      state.score += 10;
+      state.correct++;
+      confetti({ particleCount: 70, spread: 65, origin: { y: 0.65 },
+        colors: ['#4361ee','#a5b4fc','#818cf8','#c7d2fe'] });
+      setTimeout(advanceQ, 900);
+    }
+  } else {
+    slotEl.classList.add('wrong');
+    if (!state.hadWrong) { state.hadWrong = true; addWrongQ(false); }
+    const card = document.getElementById('quiz-card');
+    if (card) card.style.boxShadow = '0 0 0 4px rgba(239,68,68,0.3),0 20px 60px rgba(67,97,238,0.12)';
+    setTimeout(() => {
+      slotEl.classList.remove('wrong');
+      if (card) card.style.boxShadow = '';
+    }, 450);
+  }
+}
+
+// ── TOUCH ──
+const ghost = document.getElementById('touch-ghost');
+
+function onTouchStart(e) {
+  e.preventDefault();
+  const chip = e.currentTarget;
+  if (chip.classList.contains('used')) return;
+  touchChipEl = chip; dragChipEl = chip;
+  chip.classList.add('dragging');
+  ghost.textContent = chip.dataset.chip;
+  ghost.style.display = 'block';
+  positionGhost(e.touches[0].clientX, e.touches[0].clientY);
+}
+function onTouchMove(e) {
+  e.preventDefault();
+  if (!touchChipEl) return;
+  positionGhost(e.touches[0].clientX, e.touches[0].clientY);
+}
+function onTouchEnd(e) {
+  e.preventDefault();
+  ghost.style.display = 'none';
+  if (!touchChipEl) return;
+  touchChipEl.classList.remove('dragging');
+  const t = e.changedTouches[0];
+  const el = document.elementFromPoint(t.clientX, t.clientY);
+  if (el) { const slot = el.closest('.drop-slot'); if (slot) handleDrop(slot); }
+  touchChipEl = null; dragChipEl = null;
+}
+function positionGhost(x, y) {
+  ghost.style.left = (x - 40) + 'px';
+  ghost.style.top  = (y - 28) + 'px';
+}
+
+// =========================================================
+// INIT
+// =========================================================
+render();
+</script>
+</body>
+</html>
